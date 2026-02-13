@@ -89,6 +89,48 @@ This approach makes retrieving deeply nested values more expressive and concise.
 > [!NOTE]
 > Please note that these retrieval methods are not dynamically determined by the target data structure, but rather the macros are statically expanded depending on the key to be retrieved.
 
+### Using `digs-get-in` for runtime key paths
+
+Use `digs-get-in` when the path is available as a list at runtime instead of fixed macro arguments.
+
+```elisp
+(setq my-plist '(:foo (:bar 42)))
+
+(digs-get-in my-plist '(:foo :bar))          ;; => 42
+(digs-get-in my-plist '(:foo :missing) :n/a) ;; => :n/a
+```
+
+`digs-get-in` checks whether the full path exists and returns `default` when it does not.
+Unlike `digs`, it is a function, so the keys are not macro-expanded.
+Its API is inspired by Clojure's [`get-in`](https://clojuredocs.org/clojure.core/get-in).
+
+### Using `digs?` to check path existence
+
+Use `digs?` when you need to distinguish between "missing path" and "existing path with nil value".
+
+```elisp
+(setq my-plist '(:foo (:bar nil)))
+
+(digs? my-plist :foo :bar)     ;; => t
+(digs? my-plist :foo :missing) ;; => nil
+```
+
+`digs?` returns non-nil only when all keys in the path can be resolved.
+
+### `digs` vs `digs-get-in`
+
+Use `digs` when key paths are fixed in source code, and use `digs-get-in` when key paths are passed around as a list value.
+
+| Feature               | `digs`                         | `digs-get-in`                                  |
+|-----------------------|--------------------------------|------------------------------------------------|
+| API shape             | `(digs subject key1 key2 ...)` | `(digs-get-in subject keys &optional default)` |
+| Key path form         | Variadic, static               | List value                                     |
+| Key resolution        | Statically expanded by a macro | Resolved at runtime by a function call         |
+| Missing path behavior | Returns `nil`                  | Returns `default` (or `nil` if omitted)        |
+| `setf` support        | Yes                            | Yes (literal key path only)                    |
+
+In practice, outside of that dynamic-key difference, choosing either one is mostly a matter of preference.
+
 ## Why “dig”?
 
 The name “dig” reflects the idea of digging into structured data to retrieve nested values.
@@ -127,9 +169,13 @@ Emacs Lisp makes it easy to set values ​​in a variety of data structures thr
 (setf (digs my-plist :foo :bar) 42)
 (cl-incf (digs my-plist :foo :bar)) ;=> 43
 (cl-incf (digs my-plist :foo :bar)) ;=> 44
+(setf (digs-get-in my-plist '(:foo :bar)) 45) ;=> 45
 
-my-plist ;=> (:foo (:bar 44))
+my-plist ;=> (:foo (:bar 45))
 ```
+
+> [!NOTE]
+> In `(setf (digs-get-in ...))`, `KEYS` must be a quoted list literal such as `'(:foo :bar)`.
 
 > [!WARNING]
 > [The behavior is undefined][undefined_behavior] when no value exists for the target key -- it is useful for updating the value of existing elements, but not for helping to construct new data structures.
