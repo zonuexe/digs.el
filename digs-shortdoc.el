@@ -56,7 +56,16 @@
                 (ht (make-hash-table :test #'equal)))
            (puthash "bar" 42 in)
            (puthash "foo" in ht)
-           (digs-hash ht "foo" "bar"))))
+           (digs-hash ht "foo" "bar")))
+  (digs-get-in
+   :eval (digs-get-in '(:foo (:bar 42)) '(:foo :bar))
+   :eval (digs-get-in '(:foo (:bar nil)) '(:foo :bar) :default)
+   :eval (digs-get-in '(:foo (:bar 42)) '(:foo :buz) :default)
+   :eval (macroexpand
+          '(setf (digs-get-in subject '(:foo :bar)) 42)))
+  (digs?
+   :eval (digs? '(:foo (:bar nil)) :foo :bar)
+   :eval (digs? '(:foo (:bar nil)) :foo :buz)))
 
 (provide 'digs-shortdoc)
 ;;; digs-shortdoc.el ends here
