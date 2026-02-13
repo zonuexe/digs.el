@@ -27,7 +27,7 @@
   (require 'digs)
   (require 'shortdoc))
 
-(define-short-documentation-group dig
+(define-short-documentation-group digs
   "Digs into nested sutructures."
   (digs
    :eval (macroexpand
